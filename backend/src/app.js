@@ -22,7 +22,8 @@ api.get('/health', async (req, res) => {
   try {
     await query('SELECT 1');
     res.json({ status: 'ok', database: 'ok' });
-  } catch {
+  } catch (err) {
+    console.error('[api] Health – poizvedba ni uspela:', err);
     res.status(503).json({ status: 'degraded', database: 'unavailable' });
   }
 });

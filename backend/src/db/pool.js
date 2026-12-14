@@ -1,16 +1,27 @@
-const { Pool, types } = require('pg');
 const config = require('../config');
 
-// DATE vrnemo kot 'YYYY-MM-DD', da ne pride do zamika časovnega pasu.
-types.setTypeParser(1082, (value) => value);
-// bigint (COUNT) vrnemo kot število; vrednosti so v praksi daleč pod 2^53.
-types.setTypeParser(20, (value) => Number.parseInt(value, 10));
-types.setTypeParser(1700, (value) => Number.parseFloat(value));
+// Paket pg naložimo šele ob prvi poizvedbi. Tako nalaganje tega modula ne more spodleteti
+// (na Vercelu bi sicer ostal prazen modul in "query is not a function"), morebitna napaka
+// pri nalaganju pg pa se izpiše v dnevnik pri zahtevi, ki jo sproži.
+let pg = null;
+function loadPg() {
+  if (!pg) {
+    const loaded = require('pg');
+    // DATE vrnemo kot 'YYYY-MM-DD', da ne pride do zamika časovnega pasu.
+    loaded.types.setTypeParser(1082, (value) => value);
+    // bigint (COUNT) vrnemo kot število; vrednosti so v praksi daleč pod 2^53.
+    loaded.types.setTypeParser(20, (value) => Number.parseInt(value, 10));
+    loaded.types.setTypeParser(1700, (value) => Number.parseFloat(value));
+    pg = loaded;
+  }
+  return pg;
+}
 
 function createPool() {
   if (!config.databaseUrl) {
     throw new Error('DATABASE_URL ni nastavljen. PostgreSQL je obvezen vir podatkov.');
   }
+  const { Pool } = loadPg();
   const pool = new Pool({
     connectionString: config.databaseUrl,
     max: config.dbPoolMax,
