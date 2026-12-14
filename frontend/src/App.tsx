@@ -100,7 +100,8 @@ function VariantEntry({ variant }: { variant: Variant }) {
   useEffect(() => setVariant(variant), [variant]);
   // Sama vstopna povezava (/a ali /b) odpre stran Nastavitve, kjer je razlika med instancama vidna.
   const page = rest || 'settings';
-  const target = variant === 'b' && page === 'settings' ? '/b/settings' : `/${page}`;
+  // /a/nova-naloga in /b/nova-naloga odpreta okno »Nova naloga« (A ali B) na nadzorni plošči.
+  const target = page === 'nova-naloga' ? '/?nova=1' : variant === 'b' && page === 'settings' ? '/b/settings' : `/${page}`;
   return <Navigate to={target + search} replace />;
 }
 

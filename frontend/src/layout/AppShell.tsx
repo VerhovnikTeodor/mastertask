@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, useProjectHref } from '../context/auth';
 import { useFeedback } from '../context/feedback';
 import { useProjects, useUnreadCount } from '../api/hooks';
@@ -56,12 +56,36 @@ function Shell() {
           <Outlet />
         </main>
       </div>
+      <ComposerFromUrl />
       <TaskDrawerHost />
       {variant === 'b' ? <CreateTaskModalB /> : <CreateTaskModal />}
       <CommandPalette />
       <ShortcutsDialog />
     </div>
   );
+}
+
+/** ?nova=1 v URL-ju odpre okno »Nova naloga« (vstopni povezavi /a/nova-naloga in /b/nova-naloga za A/B test). */
+function ComposerFromUrl() {
+  const [params, setParams] = useSearchParams();
+  const { openComposer } = useWorkspace();
+  const open = params.get('nova') === '1';
+  // openComposer se spremeni ob vsakem odprtju okna, zato ga beremo prek ref-a (sicer neskončna zanka).
+  const openRef = useRef(openComposer);
+  openRef.current = openComposer;
+  useEffect(() => {
+    if (!open) return;
+    openRef.current();
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('nova');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [open, setParams]);
+  return null;
 }
 
 function MobileActions() {

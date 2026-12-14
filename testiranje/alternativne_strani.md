@@ -52,13 +52,14 @@ Obe instanci sta del iste aplikacije na Vercelu, zato ločena namestitev ni potr
 
 | Povezava | Kaj naredi |
 |---|---|
-| `https://<domena>/b/settings` | dodeli **B** in odpre alternativne Nastavitve |
-| `https://<domena>/b` | dodeli **B** in preusmeri na nadzorno ploščo (»Nova naloga« odpre obrazec B) |
-| `https://<domena>/a` ali `/a/settings` | dodeli **A** (izvirnik) in preusmeri na isto pot brez predpone |
+| `https://mastertask-e8f4.vercel.app/b` ali `/b/settings` | dodeli **B** in odpre alternativne Nastavitve |
+| `https://mastertask-e8f4.vercel.app/b/nova-naloga` | dodeli **B** in odpre alternativno okno Nova naloga |
+| `https://mastertask-e8f4.vercel.app/a` ali `/a/settings` | dodeli **A** in odpre izvirne Nastavitve |
+| `https://mastertask-e8f4.vercel.app/a/nova-naloga` | dodeli **A** in odpre izvirno okno Nova naloga |
 | `?ab=a` ali `?ab=b` na katerem koli naslovu | ročna zamenjava variante |
 
 - Instanca B ima za Nastavitve svoj URL (`/b/settings`). Tudi neposredni vnos `/settings` udeležencu, ki mu je dodeljena B, prikaže stran B, tako da pot 1.a iz scenarija testiranja deluje v obeh instancah.
-- Če udeleženec ob odprtju povezave ni prijavljen, se varianta dodeli že ob odprtju povezave. Po prijavi ga aplikacija preusmeri na nadzorno ploščo, od tam pa pride do Nastavitev prek menija ali neposrednega URL-ja.
+- Če udeleženec ob odprtju povezave ni prijavljen, se varianta dodeli že ob odprtju povezave, po prijavi pa ga aplikacija vrne na odprto povezavo (npr. Nastavitve B ali okno Nova naloga B).
 - **Postopek pred vsakim udeležencem:** izvajalec odpre `/a` ali `/b` glede na razpored (npr. izmenično U01 = A, U02 = B …), nato ponastavi testni račun po navodilih iz lista za meritve.
 
 **Analitika.** Vsaka seja se v Microsoft Clarity označi z oznako `variant = a | b`. V Clarity lahko tako filtriramo posnetke, toplotne karte in dogodke po instanci. Za primerjavo se beležijo dogodki:
