@@ -35,8 +35,13 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <PageLoader label="Preverjam sejo …" />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) {
+    // Po prijavi se vrnemo na stran, ki jo je uporabnik odprl (npr. /b/settings), ne na nadzorno ploščo.
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={from && from !== '/login' ? from : '/'} replace />;
+  }
   return <>{children}</>;
 }
 
@@ -93,7 +98,9 @@ function VariantEntry({ variant }: { variant: Variant }) {
   const rest = useParams()['*'] ?? '';
   const { search } = useLocation();
   useEffect(() => setVariant(variant), [variant]);
-  const target = variant === 'b' && rest === 'settings' ? '/b/settings' : `/${rest}`;
+  // Sama vstopna povezava (/a ali /b) odpre stran Nastavitve, kjer je razlika med instancama vidna.
+  const page = rest || 'settings';
+  const target = variant === 'b' && page === 'settings' ? '/b/settings' : `/${page}`;
   return <Navigate to={target + search} replace />;
 }
 
