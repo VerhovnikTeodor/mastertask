@@ -12,6 +12,8 @@ import { CommandPalette } from './CommandPalette';
 import { ShortcutsDialog, useGlobalShortcuts } from './shortcuts';
 import { TaskDrawerHost } from '../features/tasks/TaskDrawer';
 import { CreateTaskModal } from '../features/tasks/CreateTaskModal';
+import { CreateTaskModalB } from '../features/tasks/CreateTaskModalB';
+import { useVariant } from '../lib/variant';
 
 export function AppShell() {
   return (
@@ -25,6 +27,7 @@ function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
+  const variant = useVariant();
   useGlobalShortcuts();
 
   useEffect(() => {
@@ -54,7 +57,7 @@ function Shell() {
         </main>
       </div>
       <TaskDrawerHost />
-      <CreateTaskModal />
+      {variant === 'b' ? <CreateTaskModalB /> : <CreateTaskModal />}
       <CommandPalette />
       <ShortcutsDialog />
     </div>
@@ -117,6 +120,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const projects = useProjects({ archived: 'false', sort: 'updated' });
   const unread = useUnreadCount(Boolean(user));
   const projectHref = useProjectHref();
+  const variant = useVariant();
   const params = new URLSearchParams(location.search);
   const onTasks = location.pathname === '/tasks';
   const mine = onTasks && params.get('assignee') === 'me' && [...params.keys()].filter((k) => k !== 'task').length === 1;
@@ -205,7 +209,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             </button>
           )}
           items={[
-            { label: 'Nastavitve in profil', onSelect: () => navigate('/settings') },
+            { label: 'Nastavitve in profil', onSelect: () => navigate(variant === 'b' ? '/b/settings' : '/settings') },
             { label: 'Bližnjice na tipkovnici', hint: '?', onSelect: openShortcuts },
             'divider',
             { label: 'Odjava', onSelect: signOut, tone: 'danger' },

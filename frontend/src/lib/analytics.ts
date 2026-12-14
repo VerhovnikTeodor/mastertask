@@ -21,7 +21,12 @@ export type AnalyticsEvent =
   | 'task_deleted'
   | 'comment_added'
   | 'member_added'
-  | 'saved_view_created';
+  | 'saved_view_created'
+  // A/B test strani Nastavitve
+  | 'profile_saved'
+  | 'preference_changed'
+  | 'settings_saved'
+  | 'settings_discarded';
 
 /** Napaka analitike (npr. blokirana skripta) ne sme nikoli zrušiti aplikacije. */
 function safely(fn: () => void) {
@@ -39,6 +44,11 @@ export function initAnalytics() {
 
 export function track(event: AnalyticsEvent) {
   safely(() => Clarity.event(event));
+}
+
+/** Označi sejo z A/B varianto, da lahko posnetke in dogodke v Clarity filtriramo po instanci. */
+export function tagVariant(variant: 'a' | 'b') {
+  safely(() => Clarity.setTag('variant', variant));
 }
 
 /** Poveže sejo s prijavljenim uporabnikom (samo interni ID, brez e-pošte ali imena). */

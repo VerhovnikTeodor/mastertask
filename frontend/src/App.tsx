@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth';
 import { FeedbackProvider } from './context/feedback';
 import { AppShell } from './layout/AppShell';
@@ -7,6 +7,7 @@ import { PageLoader } from './components/ui';
 import { ErrorBoundary } from './pages/ErrorBoundary';
 import { LoginPage, RegisterPage } from './features/auth/AuthPages';
 import { NotFoundPage } from './pages/NotFound';
+import { setVariant, useVariant, type Variant } from './lib/variant';
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage'));
 const ProjectsPage = lazy(() => import('./features/projects/ProjectsPage'));
@@ -22,6 +23,7 @@ const TeamPage = lazy(() => import('./features/team/TeamPage'));
 const MemberPage = lazy(() => import('./features/team/MemberPage'));
 const NotificationsPage = lazy(() => import('./features/notifications/NotificationsPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const SettingsPageB = lazy(() => import('./features/settings/SettingsPageB'));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -67,7 +69,11 @@ export function App() {
               <Route path="team" element={<Lazy><TeamPage /></Lazy>} />
               <Route path="team/:userId" element={<Lazy><MemberPage /></Lazy>} />
               <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />
-              <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
+              <Route path="settings" element={<Lazy><SettingsRoute /></Lazy>} />
+              {/* A/B test: /b/settings je alternativna stran; /a/… in /b/… sicer samo nastavita varianto. */}
+              <Route path="b/settings" element={<Lazy><SettingsPageB /></Lazy>} />
+              <Route path="a/*" element={<VariantEntry variant="a" />} />
+              <Route path="b/*" element={<VariantEntry variant="b" />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
@@ -75,6 +81,20 @@ export function App() {
       </AuthProvider>
     </FeedbackProvider>
   );
+}
+
+/** /settings prikaže stran glede na dodeljeno varianto (udeleženec B lahko vpiše tudi neposredni URL). */
+function SettingsRoute() {
+  return useVariant() === 'b' ? <SettingsPageB /> : <SettingsPage />;
+}
+
+/** Vstopna povezava za A/B test: zapomni si varianto in preusmeri na isto pot brez predpone. */
+function VariantEntry({ variant }: { variant: Variant }) {
+  const rest = useParams()['*'] ?? '';
+  const { search } = useLocation();
+  useEffect(() => setVariant(variant), [variant]);
+  const target = variant === 'b' && rest === 'settings' ? '/b/settings' : `/${rest}`;
+  return <Navigate to={target + search} replace />;
 }
 
 function Lazy({ children }: { children: ReactNode }) {

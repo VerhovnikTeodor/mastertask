@@ -6,6 +6,7 @@ import { useWorkspace } from '../../layout/workspace';
 import { PageHeader } from '../../components/common';
 import { Avatar, Button, Field, Input, Segmented, SectionCard } from '../../components/ui';
 import { ApiError } from '../../lib/api';
+import { track } from '../../lib/analytics';
 import { formatDate } from '../../lib/format';
 import { PALETTE } from '../../lib/meta';
 import type { UserPreferences } from '../../lib/types';
@@ -46,6 +47,7 @@ function ProfileSection() {
         jobTitle: form.jobTitle.trim() || null,
         avatarColor: form.avatarColor,
       });
+      track('profile_saved');
       success('Profil posodobljen');
     } catch (err) {
       setErrors(err instanceof ApiError && err.fields ? err.fields : { form: err instanceof Error ? err.message : 'Shranjevanje ni uspelo.' });
@@ -133,6 +135,7 @@ function PreferencesSection() {
     update.mutate(
       { preferences: patch },
       {
+        onSuccess: () => track('preference_changed'),
         onError: (err) => {
           applyTheme(prefs.theme ?? 'system');
           document.documentElement.dataset.density = prefs.density ?? 'comfortable';
@@ -189,7 +192,7 @@ function PreferencesSection() {
   );
 }
 
-function PrefRow({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+export function PrefRow({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <div className="pref-row">
       <div>
@@ -201,7 +204,7 @@ function PrefRow({ title, description, children }: { title: string; description:
   );
 }
 
-function PasswordSection() {
+export function PasswordSection() {
   const change = useChangePassword();
   const { success } = useFeedback();
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });

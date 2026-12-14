@@ -4,6 +4,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import { BrowserRouter } from 'react-router-dom';
 import { ApiError } from './lib/api';
 import { initAnalytics } from './lib/analytics';
+import { initVariant } from './lib/variant';
 import { App } from './App';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -11,6 +12,7 @@ import './styles/ui.css';
 import './styles/app.css';
 
 initAnalytics();
+initVariant();
 
 const queryClient = new QueryClient({
   defaultOptions: {
