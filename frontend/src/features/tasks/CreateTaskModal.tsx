@@ -8,6 +8,7 @@ import { ApiError } from '../../lib/api';
 import { fullName } from '../../lib/format';
 import { PRIORITIES, hasRole } from '../../lib/meta';
 import type { Priority } from '../../lib/types';
+import { useComposerTracking } from './useComposerTracking';
 
 interface Draft {
   projectId: string;
@@ -36,6 +37,7 @@ function Composer({ initial, onClose }: { initial: { projectId?: string; columnI
   const create = useCreateTask();
   const { toast } = useFeedback();
   const { openTask } = useTaskDrawer();
+  const tracking = useComposerTracking();
 
   const [draft, setDraft] = useState<Draft>({
     projectId: initial.projectId ?? '',
@@ -74,6 +76,7 @@ function Composer({ initial, onClose }: { initial: { projectId?: string; columnI
     if (!draft.title.trim()) next.title = 'Vpišite naslov naloge.';
     if (draft.startDate && draft.dueDate && draft.startDate > draft.dueDate) next.dueDate = 'Rok ne more biti pred začetkom.';
     setErrors(next);
+    if (Object.keys(next).length) tracking.onValidationError();
     if (Object.keys(next).length) return;
     try {
       const { task } = await create.mutateAsync({
@@ -87,6 +90,7 @@ function Composer({ initial, onClose }: { initial: { projectId?: string; columnI
         assigneeIds: draft.assigneeIds,
         labelIds: draft.labelIds,
       });
+      tracking.onCreated();
       toast({ tone: 'success', title: `Ustvarjena naloga ${task.key}`, description: task.title, action: { label: 'Odpri', onClick: () => openTask(task.id) } });
       if (another) setDraft((d) => ({ ...d, title: '', description: '' }));
       else onClose();

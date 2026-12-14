@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { tagVariant } from './analytics';
+import { prioritizeSession, tagVariant, trackVariantEvent, type AbEvent } from './analytics';
 
 // A/B testiranje: instanca A = izvirne strani, instanca B = alternativne strani.
 // Udeleženca usmerimo z vstopno povezavo (/a/… ali /b/…, ali ?ab=a|b);
@@ -35,6 +35,12 @@ export function setVariant(variant: Variant) {
     listeners.forEach((l) => l());
   }
   tagVariant(variant);
+  prioritizeSession(`ab_test_${variant}`);
+}
+
+/** Pošlje dogodek A/B testa s pripono trenutne variante (npr. settings_saved_b). */
+export function trackAB(event: AbEvent) {
+  trackVariantEvent(event, current);
 }
 
 /** Ob zagonu prebere varianto iz vstopnega URL-ja (/a, /b/…, ?ab=b) in jo označi v analitiki. */
@@ -44,7 +50,7 @@ export function initVariant() {
   if (param === 'a' || param === 'b') setVariant(param);
   else if (/^\/b(\/|$)/.test(pathname)) setVariant('b');
   else if (/^\/a(\/|$)/.test(pathname)) setVariant('a');
-  else tagVariant(current);
+  else setVariant(current);
 }
 
 export function useVariant(): Variant {

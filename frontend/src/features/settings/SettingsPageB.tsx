@@ -15,10 +15,9 @@ import { useWorkspace } from '../../layout/workspace';
 import { PageHeader } from '../../components/common';
 import { Avatar, Button, Field, Input, Kbd, Segmented, SectionCard } from '../../components/ui';
 import { ApiError } from '../../lib/api';
-import { track } from '../../lib/analytics';
 import { formatDate } from '../../lib/format';
 import { PALETTE } from '../../lib/meta';
-import { setVariant } from '../../lib/variant';
+import { setVariant, trackAB } from '../../lib/variant';
 import type { User } from '../../lib/types';
 import { PasswordSection, PrefRow } from './SettingsPage';
 
@@ -64,7 +63,10 @@ function applyLook(theme: Theme, density: Density) {
 }
 
 export default function SettingsPageB() {
-  useEffect(() => setVariant('b'), []);
+  useEffect(() => {
+    setVariant('b');
+    trackAB('settings_viewed');
+  }, []);
   return (
     <div className="page page-narrow">
       <PageHeader title="Nastavitve" description="Profil, videz aplikacije in varnost računa." />
@@ -100,7 +102,7 @@ function ProfileAndPreferences() {
   const discard = useCallback(() => {
     setForm(savedRef.current);
     setErrors({});
-    track('settings_discarded');
+    trackAB('settings_discarded');
   }, []);
 
   const submit = async (e?: FormEvent) => {
@@ -110,7 +112,10 @@ function ProfileAndPreferences() {
     if (!form.firstName.trim()) next.firstName = 'Vpišite ime.';
     if (!form.lastName.trim()) next.lastName = 'Vpišite priimek.';
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) {
+      trackAB('settings_validation_error');
+      return;
+    }
     try {
       await update.mutateAsync({
         firstName: form.firstName.trim(),
@@ -120,7 +125,7 @@ function ProfileAndPreferences() {
         preferences: { theme: form.theme, density: form.density, defaultTaskView: form.defaultTaskView },
       });
       setForm((f) => ({ ...f, firstName: f.firstName.trim(), lastName: f.lastName.trim(), jobTitle: f.jobTitle.trim() }));
-      track('settings_saved');
+      trackAB('settings_saved');
       success('Nastavitve shranjene');
     } catch (err) {
       setErrors(err instanceof ApiError && err.fields ? err.fields : { form: err instanceof Error ? err.message : 'Shranjevanje ni uspelo.' });
@@ -150,6 +155,7 @@ function ProfileAndPreferences() {
       if (a.getAttribute('href')?.startsWith('#')) return;
       e.preventDefault();
       e.stopPropagation();
+      trackAB('settings_leave_warning');
       const leave = await confirm({
         title: 'Neshranjene spremembe',
         description: 'Spremembe nastavitev še niso shranjene. Ali jih želite zavreči in zapustiti stran?',

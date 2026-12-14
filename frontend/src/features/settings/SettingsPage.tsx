@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useChangePassword, useUpdateProfile } from '../../api/hooks';
 import { applyTheme, useCurrentUser } from '../../context/auth';
 import { useFeedback } from '../../context/feedback';
@@ -6,12 +6,13 @@ import { useWorkspace } from '../../layout/workspace';
 import { PageHeader } from '../../components/common';
 import { Avatar, Button, Field, Input, Segmented, SectionCard } from '../../components/ui';
 import { ApiError } from '../../lib/api';
-import { track } from '../../lib/analytics';
+import { trackAB } from '../../lib/variant';
 import { formatDate } from '../../lib/format';
 import { PALETTE } from '../../lib/meta';
 import type { UserPreferences } from '../../lib/types';
 
 export default function SettingsPage() {
+  useEffect(() => trackAB('settings_viewed'), []);
   return (
     <div className="page page-narrow">
       <PageHeader title="Nastavitve" description="Profil, videz aplikacije in varnost računa." />
@@ -39,7 +40,10 @@ function ProfileSection() {
     if (!form.firstName.trim()) next.firstName = 'Vpišite ime.';
     if (!form.lastName.trim()) next.lastName = 'Vpišite priimek.';
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) {
+      trackAB('settings_validation_error');
+      return;
+    }
     try {
       await update.mutateAsync({
         firstName: form.firstName.trim(),
@@ -47,7 +51,7 @@ function ProfileSection() {
         jobTitle: form.jobTitle.trim() || null,
         avatarColor: form.avatarColor,
       });
-      track('profile_saved');
+      trackAB('settings_saved');
       success('Profil posodobljen');
     } catch (err) {
       setErrors(err instanceof ApiError && err.fields ? err.fields : { form: err instanceof Error ? err.message : 'Shranjevanje ni uspelo.' });
@@ -135,7 +139,7 @@ function PreferencesSection() {
     update.mutate(
       { preferences: patch },
       {
-        onSuccess: () => track('preference_changed'),
+        onSuccess: () => trackAB('preference_changed'),
         onError: (err) => {
           applyTheme(prefs.theme ?? 'system');
           document.documentElement.dataset.density = prefs.density ?? 'comfortable';

@@ -17,6 +17,8 @@ import { ApiError } from '../../lib/api';
 import { formatDate, fullName } from '../../lib/format';
 import { PRIORITIES, PRIORITY_LABEL, hasRole } from '../../lib/meta';
 import type { Priority } from '../../lib/types';
+import { useComposerTracking } from './useComposerTracking';
+import { trackAB } from '../../lib/variant';
 
 interface Draft {
   projectId: string;
@@ -45,6 +47,7 @@ function QuickComposer({ initial, onClose }: { initial: { projectId?: string; co
   const create = useCreateTask();
   const { toast } = useFeedback();
   const { openTask } = useTaskDrawer();
+  const tracking = useComposerTracking();
 
   const [draft, setDraft] = useState<Draft>({
     projectId: initial.projectId ?? '',
@@ -85,6 +88,7 @@ function QuickComposer({ initial, onClose }: { initial: { projectId?: string; co
     if (!draft.title.trim()) next.title = 'Vpišite naslov naloge.';
     if (draft.startDate && draft.dueDate && draft.startDate > draft.dueDate) next.dueDate = 'Rok ne more biti pred začetkom.';
     setErrors(next);
+    if (Object.keys(next).length) tracking.onValidationError();
     if (next.dueDate) setMore(true);
     if (Object.keys(next).length) return;
     try {
@@ -99,6 +103,7 @@ function QuickComposer({ initial, onClose }: { initial: { projectId?: string; co
         assigneeIds: draft.assigneeIds,
         labelIds: draft.labelIds,
       });
+      tracking.onCreated();
       toast({ tone: 'success', title: `Ustvarjena naloga ${task.key}`, description: task.title, action: { label: 'Odpri', onClick: () => openTask(task.id) } });
       if (another) setDraft((d) => ({ ...d, title: '', description: '' }));
       else onClose();
@@ -241,7 +246,10 @@ function QuickComposer({ initial, onClose }: { initial: { projectId?: string; co
         </p>
       )}
 
-      <button type="button" className="quick-more" aria-expanded={more} aria-controls="qt-more" onClick={() => setMore((m) => !m)}>
+      <button type="button" className="quick-more" aria-expanded={more} aria-controls="qt-more" onClick={() => {
+          if (!more) trackAB('task_composer_more_options');
+          setMore((m) => !m);
+        }}>
         <Icon name={more ? 'chevronDown' : 'chevronRight'} size={14} />
         Več možnosti
         {!more && extraCount > 0 && <span className="muted">· izpolnjeno {extraCount}</span>}
